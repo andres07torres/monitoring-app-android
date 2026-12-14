@@ -89,23 +89,24 @@ fun ContainersContent(
     var selectedFilter by remember { mutableStateOf("Todos") }
     val filters = listOf(
         "Todos",
-        "🗄️ Bases de Datos",
-        "🎬 Películas y Media",
-        "☁️ Nube y Archivos",
-        "🌐 Servidores Web",
-        "📱 Aplicaciones Web",
+        "Bases de Datos",
+        "Películas y Media",
+        "Nube y Archivos",
+        "Servidores Web",
+        "Aplicaciones Web",
         "Detenidos"
     )
 
-    val filteredContainers = when {
-        selectedFilter.contains("Bases de Datos") -> containers.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
-        selectedFilter.contains("Películas") -> containers.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
-        selectedFilter.contains("Nube") -> containers.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
-        selectedFilter.contains("Servidores Web") -> containers.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
-        selectedFilter.contains("Aplicaciones") -> containers.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
-        selectedFilter == "Detenidos" -> containers.filter { !it.isRunning }
+    val filteredContainers = when (selectedFilter) {
+        "Bases de Datos" -> containers.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
+        "Películas y Media" -> containers.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
+        "Nube y Archivos" -> containers.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
+        "Servidores Web" -> containers.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
+        "Aplicaciones Web" -> containers.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
+        "Detenidos" -> containers.filter { !it.isRunning }
         else -> containers
     }
+
 
     val listState = rememberLazyListState()
     val sheetState = rememberModalBottomSheetState()
@@ -175,25 +176,42 @@ fun ContainersContent(
         }
 
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            items(filteredContainers, key = { it.id }) { container ->
-                ContainerItem(
-                    container = container,
-                    onToggle = {
-                        viewModel.toggleContainer(container.id, container.status)
-                    },
-                    onClick = {
-                        selectedContainer = container
-                        showBottomSheet = true
-                    }
+        if (filteredContainers.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 48.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "No hay servicios en esta categoría.",
+                    color = TextMuted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(filteredContainers, key = { it.id }) { container ->
+                    ContainerItem(
+                        container = container,
+                        onToggle = {
+                            viewModel.toggleContainer(container.id, container.status)
+                        },
+                        onClick = {
+                            selectedContainer = container
+                            showBottomSheet = true
+                        }
+                    )
+                }
+            }
         }
+
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current

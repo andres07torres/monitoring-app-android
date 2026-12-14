@@ -13,16 +13,19 @@ object NetworkErrorMapper {
 
     fun parseCode(code: Int): String {
         return when (code) {
+            530, 521, 522, 523 -> "El servidor se encuentra apagado o inalcanzable temporalmente (HTTP $code). Espera a que vuelva a estar en línea."
+            502, 503 -> "El servidor se encuentra reiniciando o inalcanzable temporalmente (HTTP $code)."
             400 -> "No se pudo realizar la acción en el contenedor (HTTP 400 Bad Request)."
-            524 -> "El servidor está tardando, la operación sigue en curso (Timeout de Cloudflare 524)"
-            in 520..527 -> "El servidor está tardando, la operación sigue en curso (Respuesta Cloudflare $code)"
-            504 -> "El servidor tardó demasiado en responder (Gateway Timeout 504). La operación puede seguir en ejecución."
+            524 -> "El servidor está tardando, la operación sigue en curso (Timeout 524)."
+            in 520..527 -> "El servidor se encuentra inalcanzable temporalmente (Cloudflare $code)."
+            504 -> "El servidor tardó demasiado en responder (Gateway Timeout 504)."
             in 500..503, in 505..511 -> "Error interno del servidor ($code). Intenta nuevamente en unos momentos."
             401, 403 -> "Error de autenticación. Verifica que la API Key sea correcta."
-            404 -> "Recurso no encontrado (404)."
-            else -> "Error en el servidor: HTTP $code"
+            404 -> "Recurso o servidor no encontrado (HTTP 404)."
+            else -> "Error de conexión con el servidor (HTTP $code)"
         }
     }
+
 
     fun parseResponseError(response: RetrofitResponse<*>): String {
         try {

@@ -40,6 +40,13 @@ interface ServerApi {
     @POST("api/v1/system/prune")
     suspend fun pruneSystem(): Response<Unit>
 
+    @POST("api/v1/system/reboot")
+    suspend fun rebootSystem(): Response<Unit>
+
+    @POST("api/v1/system/shutdown")
+    suspend fun shutdownSystem(): Response<Unit>
+
+
     @GET("api/v1/containers/{container_id}/logs")
     suspend fun getLogs(@Path("container_id") containerId: String, @Query("tail") tail: Int = 100): Response<ContainerLogsResponse>
 

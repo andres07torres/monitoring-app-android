@@ -148,19 +148,46 @@ class DiagnosticsViewModel : ViewModel() {
         viewModelScope.launch {
             _isExecuting.value = true
             try {
-                val command = when(action) {
-                    "docker_prune" -> "docker system prune -f"
-                    "restart_orchestrator" -> "sudo systemctl restart inframonitor"
-                    "dns_check" -> "nslookup google.com"
-                    "speedtest" -> "speedtest-cli --simple"
-                    else -> ""
-                }
-                
-                val response = RetrofitClient.instance.executeCommand(CommandRequest(command))
-                if (response.isSuccessful) {
-                    _actionMessage.value = "Éxito: ${action.replace("_", " ").uppercase()}"
-                } else {
-                    _actionMessage.value = NetworkErrorMapper.parseResponseError(response)
+                when (action) {
+                    "reboot_host" -> {
+                        val response = RetrofitClient.instance.rebootSystem()
+                        if (response.isSuccessful) {
+                            _actionMessage.value = "Orden de reinicio enviada correctamente al servidor"
+                        } else {
+                            _actionMessage.value = NetworkErrorMapper.parseResponseError(response)
+                        }
+                    }
+                    "shutdown_host" -> {
+                        val response = RetrofitClient.instance.shutdownSystem()
+                        if (response.isSuccessful) {
+                            _actionMessage.value = "Orden de apagado enviada correctamente al servidor"
+                        } else {
+                            _actionMessage.value = NetworkErrorMapper.parseResponseError(response)
+                        }
+                    }
+                    "docker_prune" -> {
+                        val response = RetrofitClient.instance.pruneSystem()
+                        if (response.isSuccessful) {
+                            _actionMessage.value = "Limpieza de sistema Docker (Prune) completada"
+                        } else {
+                            _actionMessage.value = NetworkErrorMapper.parseResponseError(response)
+                        }
+                    }
+                    else -> {
+                        val command = when(action) {
+                            "restart_orchestrator" -> "sudo systemctl restart inframonitor"
+                            "dns_check" -> "nslookup google.com"
+                            "speedtest" -> "speedtest-cli --simple"
+                            else -> action
+                        }
+                        
+                        val response = RetrofitClient.instance.executeCommand(CommandRequest(command))
+                        if (response.isSuccessful) {
+                            _actionMessage.value = "Éxito: ${action.replace("_", " ").uppercase()}"
+                        } else {
+                            _actionMessage.value = NetworkErrorMapper.parseResponseError(response)
+                        }
+                    }
                 }
             } catch (e: Exception) {
                 _actionMessage.value = NetworkErrorMapper.parseThrowable(e)
@@ -171,6 +198,7 @@ class DiagnosticsViewModel : ViewModel() {
             }
         }
     }
+
 
     fun checkHealth(containerId: String, containerName: String) {
         viewModelScope.launch {

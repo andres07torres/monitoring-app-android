@@ -57,6 +57,25 @@ fun DashboardContent(data: DashboardData, onRefresh: () -> Unit) {
     val containers = data.containers
     val activeContainers = containers.filter { it.isRunning }
 
+    var selectedDashboardFilter by remember { mutableStateOf("Todos") }
+    val dashboardFilters = listOf(
+        "Todos",
+        "Bases de Datos",
+        "Películas y Media",
+        "Nube y Archivos",
+        "Servidores Web",
+        "Aplicaciones Web"
+    )
+
+    val filteredActiveContainers = when (selectedDashboardFilter) {
+        "Bases de Datos" -> activeContainers.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
+        "Películas y Media" -> activeContainers.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
+        "Nube y Archivos" -> activeContainers.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
+        "Servidores Web" -> activeContainers.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
+        "Aplicaciones Web" -> activeContainers.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
+        else -> activeContainers
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
@@ -121,21 +140,52 @@ fun DashboardContent(data: DashboardData, onRefresh: () -> Unit) {
         item {
             Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                 SectionHeader("Servicios Activos")
-                Spacer(modifier = Modifier.height(12.dp))
-                if (activeContainers.isEmpty()) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Surface),
-                        border = CardDefaults.outlinedCardBorder()
-                    ) {
-                        Box(modifier = Modifier.padding(32.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("No hay servicios activos", color = TextMuted)
+                Spacer(modifier = Modifier.height(8.dp))
+
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                ) {
+                    items(dashboardFilters.size) { index ->
+                        val filter = dashboardFilters[index]
+                        val isSelected = selectedDashboardFilter == filter
+                        Surface(
+                            onClick = { selectedDashboardFilter = filter },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) Primary else Surface,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Primary else Outline),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Box(modifier = Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                                Text(
+                                    filter,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isSelected) Surface else TextPrimary,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
                         }
                     }
+                }
+
+                if (filteredActiveContainers.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "No hay servicios en esta categoría.",
+                            color = TextMuted,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 } else {
+
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        activeContainers.forEach { container ->
+                        filteredActiveContainers.forEach { container ->
                             ActiveServiceItem(container)
                         }
                     }
@@ -226,7 +276,7 @@ fun ActiveServiceItem(container: ContainerResponse) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(container.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-                Text("Contenedor Docker · Activo", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text("${container.displayCategoryLabel} · Activo", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             Text(
                 "ACTIVO",
@@ -239,3 +289,4 @@ fun ActiveServiceItem(container: ContainerResponse) {
         }
     }
 }
+

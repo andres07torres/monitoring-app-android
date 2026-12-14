@@ -175,6 +175,16 @@ fun HealthStatusList(
     healthStatus: Map<String, String>,
     viewModel: DiagnosticsViewModel
 ) {
+    var selectedHealthFilter by remember { mutableStateOf("Todos") }
+    val healthFilters = listOf(
+        "Todos",
+        "Bases de Datos",
+        "Películas y Media",
+        "Nube y Archivos",
+        "Servidores Web",
+        "Aplicaciones Web"
+    )
+
     when (state) {
         is UiState.Loading -> {
             Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
@@ -185,8 +195,63 @@ fun HealthStatusList(
             if (state.data.isEmpty()) {
                 Text("No hay contenedores activos.", color = TextMuted, modifier = Modifier.padding(vertical = 16.dp))
             } else {
-                state.data.forEach { container ->
-                    HealthItem(container, healthStatus, viewModel)
+                val filteredData = when (selectedHealthFilter) {
+                    "Bases de Datos" -> state.data.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
+                    "Películas y Media" -> state.data.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
+                    "Nube y Archivos" -> state.data.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
+                    "Servidores Web" -> state.data.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
+                    "Aplicaciones Web" -> state.data.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
+                    else -> state.data
+                }
+
+                Column {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                    ) {
+                        items(healthFilters.size) { index ->
+                            val filter = healthFilters[index]
+                            val isSelected = selectedHealthFilter == filter
+                            Surface(
+                                onClick = { selectedHealthFilter = filter },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) Primary else Surface,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Primary else Outline),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        filter,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isSelected) Surface else TextPrimary,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+
+                    if (filteredData.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "No hay servicios en esta categoría.",
+                                color = TextMuted,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    } else {
+                        filteredData.forEach { container ->
+                            HealthItem(container, healthStatus, viewModel)
+                        }
+                    }
+
                 }
             }
         }
@@ -205,8 +270,10 @@ fun HealthStatusList(
 @Composable
 fun QuickActionsGrid(isExecuting: Boolean, onAction: (String) -> Unit) {
     val actions = listOf(
-        QuickActionItem("Limpiar Caché", "docker_prune", Icons.Default.DeleteSweep, Color(0xFFEF5350)),
-        QuickActionItem("Reiniciar", "restart_orchestrator", Icons.Default.RestartAlt, Color(0xFF42A5F5)),
+        QuickActionItem("Reiniciar Servidor", "reboot_host", Icons.Default.RestartAlt, Color(0xFF42A5F5)),
+        QuickActionItem("Apagar Servidor", "shutdown_host", Icons.Default.PowerSettingsNew, Color(0xFFEF5350)),
+        QuickActionItem("Limpiar Docker", "docker_prune", Icons.Default.DeleteSweep, Color(0xFFAB47BC)),
+        QuickActionItem("Reiniciar Agente", "restart_orchestrator", Icons.Default.Sync, Color(0xFF26A69A)),
         QuickActionItem("Verificar DNS", "dns_check", Icons.Default.Dns, Color(0xFF66BB6A)),
         QuickActionItem("Speedtest", "speedtest", Icons.Default.Speed, Color(0xFFFFA726))
     )
@@ -220,8 +287,13 @@ fun QuickActionsGrid(isExecuting: Boolean, onAction: (String) -> Unit) {
             ActionCard(actions[2], isExecuting, onAction, Modifier.weight(1f))
             ActionCard(actions[3], isExecuting, onAction, Modifier.weight(1f))
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionCard(actions[4], isExecuting, onAction, Modifier.weight(1f))
+            ActionCard(actions[5], isExecuting, onAction, Modifier.weight(1f))
+        }
     }
 }
+
 
 data class QuickActionItem(val label: String, val id: String, val icon: ImageVector, val color: Color)
 
@@ -338,7 +410,27 @@ fun HealthItem(container: ContainerResponse, statusMap: Map<String, String>, vie
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(container.name, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 14.sp)
-                Text("ID: ${container.id.take(12)}", fontSize = 10.sp, color = TextSecondary)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = PrimarySoft
+                    ) {
+                        Text(
+                            text = container.displayCategoryLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.sp,
+                                color = Primary
+                            ),
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                    Text("· ${container.id.take(12)}", fontSize = 10.sp, color = TextSecondary)
+                }
             }
             Text(
                 status,
@@ -359,3 +451,4 @@ fun HealthItem(container: ContainerResponse, statusMap: Map<String, String>, vie
         }
     }
 }
+
