@@ -167,6 +167,18 @@ class WebSocketManager(
         _connectionState.value = WebSocketState.Disconnected
     }
 
+    fun reconnect() {
+        val path = currentUrlPath
+        isIntentionallyClosed = false
+        currentUrlPath = null
+        webSocket?.cancel()
+        webSocket = null
+        if (!path.isNullOrBlank()) {
+            connect(path)
+        }
+    }
+
+
     private fun scheduleReconnect() {
         if (isIntentionallyClosed || currentUrlPath == null) return
 

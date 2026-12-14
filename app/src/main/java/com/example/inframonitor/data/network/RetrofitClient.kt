@@ -50,15 +50,25 @@ object RetrofitClient {
         var trimmed = rawUrl.trim()
         if (trimmed.isBlank()) return DEFAULT_HTTPS_URL
 
-        // Enforzar HTTPS si viene HTTP o sin protocolo
-        if (trimmed.startsWith("http://")) {
-            trimmed = "https://" + trimmed.substring(7)
-        } else if (!trimmed.startsWith("https://")) {
+        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
             trimmed = "https://$trimmed"
         }
 
-        return if (trimmed.endsWith("/")) trimmed else "$trimmed/"
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.dropLast(1)
+        }
+
+        if (trimmed.endsWith("/api/v1")) {
+            trimmed = trimmed.substring(0, trimmed.length - 7)
+        }
+
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.dropLast(1)
+        }
+
+        return "$trimmed/"
     }
+
 
     private val logging = HttpLoggingInterceptor().apply {
         level = if (BuildConfig.DEBUG) {

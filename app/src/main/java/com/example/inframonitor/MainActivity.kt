@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,20 +14,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.Constraints
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.inframonitor.data.billing.EntitlementManager
+import com.example.inframonitor.ui.components.PaywallDialog
 import com.example.inframonitor.ui.screens.ConnectionScreen
 import com.example.inframonitor.ui.screens.MainScreen
 import com.example.inframonitor.ui.theme.InfraMonitorTheme
 import com.example.inframonitor.viewmodel.ConnectionViewModel
 import com.example.inframonitor.worker.AlertWorker
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -47,26 +50,78 @@ class MainActivity : ComponentActivity() {
             InfraMonitorTheme {
                 val connectionViewModel: ConnectionViewModel = viewModel()
                 val isConfigured by connectionViewModel.isConfigured.collectAsStateWithLifecycle()
+                val servers by connectionViewModel.servers.collectAsStateWithLifecycle()
+                val currentServer by connectionViewModel.currentServer.collectAsStateWithLifecycle()
+                val testState by connectionViewModel.testState.collectAsStateWithLifecycle()
 
-                when (isConfigured) {
-                    null -> {
+                val entitlementManager = remember { EntitlementManager(applicationContext) }
+                val isPro by entitlementManager.isPro.collectAsStateWithLifecycle(initialValue = false)
+                val scope = rememberCoroutineScope()
+
+                var showAddServerScreen by remember { mutableStateOf(false) }
+                var showPaywallDialog by remember { mutableStateOf(false) }
+                var paywallTitle by remember { mutableStateOf("Servidores Ilimitados") }
+
+                if (showPaywallDialog) {
+                    PaywallDialog(
+                        featureTitle = paywallTitle,
+                        isProActive = isPro,
+                        onToggleDebugPro = { enabled ->
+                            scope.launch {
+                                entitlementManager.setDebugProEnabled(enabled)
+                            }
+                        },
+                        onDismiss = { showPaywallDialog = false }
+                    )
+                }
+
+                when {
+                    isConfigured == null -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
                     }
-                    false -> {
+                    isConfigured == false || showAddServerScreen -> {
                         ConnectionScreen(
+                            initialAlias = "",
                             initialUrl = "",
                             initialApiKey = "",
-                            onConfigSaved = { url, key ->
-                                connectionViewModel.saveConfig(url, key)
+                            testState = testState,
+                            onSaveServer = { alias, url, apiKey ->
+                                connectionViewModel.verifyAndSaveServer(
+                                    alias = alias,
+                                    url = url,
+                                    apiKey = apiKey,
+                                    onSuccess = {
+                                        showAddServerScreen = false
+                                    }
+                                )
                             }
                         )
                     }
-                    true -> {
-                        MainScreen(onLogout = {
-                            connectionViewModel.logout()
-                        })
+                    else -> {
+                        MainScreen(
+                            servers = servers,
+                            currentServer = currentServer,
+                            onSelectServer = { serverId ->
+                                connectionViewModel.selectServer(serverId)
+                            },
+                            onDeleteServer = { serverId ->
+                                connectionViewModel.deleteServer(serverId)
+                            },
+                            onAddServerClick = {
+                                if (!isPro && servers.size >= entitlementManager.getMaxSavedServers(false)) {
+                                    paywallTitle = "Servidores Ilimitados"
+                                    showPaywallDialog = true
+                                } else {
+                                    connectionViewModel.resetTestState()
+                                    showAddServerScreen = true
+                                }
+                            },
+                            onLogout = {
+                                connectionViewModel.logout()
+                            }
+                        )
                     }
                 }
             }

@@ -59,10 +59,30 @@ fun DiagnosticsScreen(viewModel: DiagnosticsViewModel = viewModel()) {
 
         // Quick Actions Section
         SectionTitle("Acciones Rápidas")
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val activity = context as? androidx.fragment.app.FragmentActivity
+
         QuickActionsGrid(
             isExecuting = isExecuting,
-            onAction = { viewModel.executeAction(it) }
+            onAction = { actionName ->
+                if (activity != null) {
+                    com.example.inframonitor.utils.BiometricAuthManager.promptBiometric(
+                        activity = activity,
+                        title = "Acción de Diagnóstico / Sistema",
+                        subtitle = "Confirma tu identidad antes de ejecutar: ${actionName.replace("_", " ")}",
+                        onSuccess = {
+                            viewModel.executeAction(actionName)
+                        },
+                        onError = { err ->
+                            android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                } else {
+                    viewModel.executeAction(actionName)
+                }
+            }
         )
+
 
         actionMessage?.let {
             val isError = it.contains("Error", ignoreCase = true)

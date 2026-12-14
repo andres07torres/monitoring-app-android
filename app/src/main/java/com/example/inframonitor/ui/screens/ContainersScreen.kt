@@ -87,11 +87,23 @@ fun ContainersContent(
     scrollTrigger: Int = 0
 ) {
     var selectedFilter by remember { mutableStateOf("Todos") }
-    val filters = listOf("Todos", "Activos", "Detenidos")
+    val filters = listOf(
+        "Todos",
+        "🗄️ Bases de Datos",
+        "🎬 Películas y Media",
+        "☁️ Nube y Archivos",
+        "🌐 Servidores Web",
+        "📱 Aplicaciones Web",
+        "Detenidos"
+    )
 
-    val filteredContainers = when (selectedFilter) {
-        "Activos" -> containers.filter { it.isRunning }
-        "Detenidos" -> containers.filter { !it.isRunning }
+    val filteredContainers = when {
+        selectedFilter.contains("Bases de Datos") -> containers.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
+        selectedFilter.contains("Películas") -> containers.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
+        selectedFilter.contains("Nube") -> containers.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
+        selectedFilter.contains("Servidores Web") -> containers.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
+        selectedFilter.contains("Aplicaciones") -> containers.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
+        selectedFilter == "Detenidos" -> containers.filter { !it.isRunning }
         else -> containers
     }
 
@@ -126,7 +138,7 @@ fun ContainersContent(
                     )
                 )
                 Text(
-                    "${filteredContainers.size} instancias detectadas",
+                    "${filteredContainers.size} instancias Estandarizadas",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -135,22 +147,22 @@ fun ContainersContent(
             com.example.inframonitor.ui.components.RefreshButton(onClick = { viewModel.fetchContainers() })
         }
 
-        Row(
+        androidx.compose.foundation.lazy.LazyRow(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            filters.forEach { filter ->
+            items(filters) { filter ->
                 val isSelected = selectedFilter == filter
                 Surface(
                     onClick = { selectedFilter = filter },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) Primary else Surface,
                     border = BorderStroke(1.dp, if (isSelected) Primary else Outline),
                     modifier = Modifier.height(36.dp)
                 ) {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                         Text(
                             filter,
                             style = MaterialTheme.typography.labelLarge,
@@ -161,6 +173,7 @@ fun ContainersContent(
                 }
             }
         }
+
 
         LazyColumn(
             state = listState,
@@ -183,6 +196,9 @@ fun ContainersContent(
         }
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = context as? androidx.fragment.app.FragmentActivity
+
     if (showBottomSheet && selectedContainer != null) {
         ModalBottomSheet(
             onDismissRequest = { showBottomSheet = false },
@@ -197,7 +213,23 @@ fun ContainersContent(
                     when (action) {
                         "restart" -> viewModel.restartContainer(selectedContainer!!.id)
                         "pause" -> viewModel.pauseContainer(selectedContainer!!.id, selectedContainer!!.isPaused)
-                        "remove" -> viewModel.removeContainer(selectedContainer!!.id)
+                        "remove" -> {
+                            if (activity != null) {
+                                com.example.inframonitor.utils.BiometricAuthManager.promptBiometric(
+                                    activity = activity,
+                                    title = "Eliminar Contenedor",
+                                    subtitle = "Confirma tu identidad para eliminar el contenedor ${selectedContainer!!.name}",
+                                    onSuccess = {
+                                        viewModel.removeContainer(selectedContainer!!.id)
+                                    },
+                                    onError = { err ->
+                                        android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            } else {
+                                viewModel.removeContainer(selectedContainer!!.id)
+                            }
+                        }
                         else -> viewModel.toggleContainer(selectedContainer!!.id, selectedContainer!!.status)
                     }
                     scope.launch { sheetState.hide() }.invokeOnCompletion {
@@ -209,6 +241,7 @@ fun ContainersContent(
             )
         }
     }
+
 }
 
 @Composable
@@ -268,15 +301,37 @@ fun ContainerItem(
                         color = TextPrimary
                     )
 
-                    Text(
-                        "ID: ${container.id.take(12)}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            color = TextSecondary,
-                            fontSize = 11.sp
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = PrimarySoft
+                        ) {
+                            Text(
+                                text = container.displayCategoryLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp,
+                                    color = Primary
+                                ),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+
+                        Text(
+                            "· ${container.id.take(12)}",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                color = TextSecondary,
+                                fontSize = 11.sp
+                            )
                         )
-                    )
+                    }
                 }
+
 
                 Switch(
                     checked = isRunning,

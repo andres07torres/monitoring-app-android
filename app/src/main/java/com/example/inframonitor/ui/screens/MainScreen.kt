@@ -1,7 +1,9 @@
 package com.example.inframonitor.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -10,14 +12,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import com.example.inframonitor.R
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -26,6 +25,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.inframonitor.R
+import com.example.inframonitor.data.models.ServerConfig
+import com.example.inframonitor.ui.components.ServerManagementDialog
 import com.example.inframonitor.ui.theme.*
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
@@ -54,10 +56,18 @@ fun AppLogo(size: Int = 32, iconSize: Int = 20) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(onLogout: () -> Unit = {}) {
+fun MainScreen(
+    servers: List<ServerConfig> = emptyList(),
+    currentServer: ServerConfig? = null,
+    onSelectServer: (String) -> Unit = {},
+    onDeleteServer: (String) -> Unit = {},
+    onAddServerClick: () -> Unit = {},
+    onLogout: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val configuration = LocalConfiguration.current
     val isWideScreen = configuration.screenWidthDp > 600
+    var showServerDialog by remember { mutableStateOf(false) }
 
     val items = listOf(
         Screen.Dashboard,
@@ -70,8 +80,18 @@ fun MainScreen(onLogout: () -> Unit = {}) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    if (showServerDialog) {
+        ServerManagementDialog(
+            servers = servers,
+            currentServer = currentServer,
+            onSelectServer = onSelectServer,
+            onDeleteServer = onDeleteServer,
+            onAddServerClick = onAddServerClick,
+            onDismiss = { showServerDialog = false }
+        )
+    }
+
     Row(modifier = Modifier.fillMaxSize()) {
-        // Navegación Lateral para pantallas anchas (Tablets / Horizontal)
         if (isWideScreen) {
             NavigationRail(
                 containerColor = Surface,
@@ -102,13 +122,13 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                             }
                         },
                         icon = { Icon(screen.icon, contentDescription = screen.title) },
-                        label = { 
+                        label = {
                             Text(
-                                screen.title, 
+                                screen.title,
                                 fontSize = 10.sp,
                                 maxLines = 1,
                                 softWrap = false
-                            ) 
+                            )
                         },
                         colors = NavigationRailItemDefaults.colors(
                             selectedIconColor = Primary,
@@ -132,14 +152,37 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                         }
                     },
                     title = {
-                        Text(
-                            "InfraMonitor",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = TextPrimary
-                            )
-                        )
+                        Surface(
+                            onClick = { showServerDialog = true },
+                            shape = RoundedCornerShape(20.dp),
+                            color = Primary.copy(alpha = 0.12f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .background(Success, CircleShape)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = currentServer?.alias ?: "InfraMonitor",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
+                                    )
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Cambiar Servidor",
+                                    tint = Primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                     },
                     actions = {
                         if (!isWideScreen) {
@@ -156,7 +199,6 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                 )
             },
             bottomBar = {
-                // Barra inferior SOLO para móviles en vertical
                 if (!isWideScreen) {
                     NavigationBar(
                         containerColor = Surface,
@@ -165,14 +207,14 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                         items.forEach { screen ->
                             val selected = currentRoute == screen.route
                             NavigationBarItem(
-                                icon = { 
+                                icon = {
                                     Icon(
-                                        screen.icon, 
+                                        screen.icon,
                                         contentDescription = screen.title,
                                         modifier = Modifier.size(24.dp)
-                                    ) 
+                                    )
                                 },
-                                label = { 
+                                label = {
                                     Text(
                                         screen.title,
                                         style = MaterialTheme.typography.labelSmall.copy(
@@ -181,7 +223,7 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                                         ),
                                         maxLines = 1,
                                         softWrap = false
-                                    ) 
+                                    )
                                 },
                                 selected = selected,
                                 alwaysShowLabel = true,

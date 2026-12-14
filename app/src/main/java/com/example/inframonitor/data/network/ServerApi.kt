@@ -8,9 +8,13 @@ import retrofit2.Response
 import retrofit2.http.*
 
 interface ServerApi {
-    
+
+    @GET("api/v1/auth/verify")
+    suspend fun verifyAuth(): Response<AuthVerifyResponse>
+
     @GET("api/v1/system/stats")
     suspend fun getSystemStats(): Response<SystemStatsResponse>
+
 
     @GET("api/v1/containers")
     suspend fun getContainers(): Response<List<ContainerResponse>>
@@ -54,7 +58,14 @@ interface ServerApi {
     suspend fun executeCommand(@Body commandRequest: CommandRequest): Response<CommandResponse>
 }
 
+data class AuthVerifyResponse(
+    val authenticated: Boolean,
+    val server_id: String,
+    val server_name: String,
+    val version: String
+)
 data class HealthCheckResponse(val status: Int, val message: String)
 data class CommandRequest(val command: String)
 data class CommandResponse(val output: String, val exitCode: Int)
 data class LogResponse(val id: String, val timestamp: String, val level: String, val message: String)
+

@@ -5,8 +5,26 @@ data class ContainerResponse(
     val name: String,
     val status: String,
     val cpu_usage: Double? = null,
-    val ram_usage: Double? = null
+    val ram_usage: Double? = null,
+    val image: String? = null,
+    val category: String? = null,
+    val category_label: String? = null,
+    val category_icon: String? = null
 ) {
+    val displayCategoryLabel: String
+        get() {
+            if (!category_label.isNullOrBlank()) return category_label
+            val cat = category?.uppercase() ?: ""
+            return when (cat) {
+                "DATABASE" -> "Bases de Datos"
+                "MEDIA" -> "Películas y Media"
+                "CLOUD" -> "Nube y Archivos"
+                "WEB" -> "Servidores Web"
+                "APP" -> "Aplicaciones Web"
+                else -> "Otros Servicios"
+            }
+        }
+
     val isPaused: Boolean
         get() {
             val s = status.lowercase().trim()
@@ -33,6 +51,8 @@ data class HistoryPoint(
 )
 
 data class SystemStatsResponse(
+    val server_id: String? = null,
+    val server_name: String? = null,
     val cpu_percent: Double,
     val cpu_cores: Int? = null,
     val cpu_frequency: Double? = null,
@@ -48,6 +68,7 @@ data class SystemStatsResponse(
     val protected_ports: String? = null,
     val zero_trust_tunnel: String? = null
 )
+
 
 // Tarea 2: Logs como lista de Strings
 data class ContainerLogsResponse(
