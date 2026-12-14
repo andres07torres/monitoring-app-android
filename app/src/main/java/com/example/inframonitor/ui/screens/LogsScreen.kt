@@ -27,10 +27,12 @@ import com.example.inframonitor.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogsScreen(
-    logsViewModel: LogsViewModel = viewModel(),
-    containersViewModel: ContainersViewModel = viewModel()
+    serverId: String? = null,
+    logsViewModel: LogsViewModel = viewModel(key = serverId ?: "default"),
+    containersViewModel: ContainersViewModel = viewModel(key = serverId ?: "default")
 ) {
     val logsState by logsViewModel.uiState.collectAsState()
+
     val containersState by containersViewModel.uiState.collectAsState()
     val wsState by logsViewModel.wsState.collectAsState()
     

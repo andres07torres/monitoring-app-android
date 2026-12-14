@@ -11,11 +11,24 @@ data class ContainerResponse(
     val category_label: String? = null,
     val category_icon: String? = null
 ) {
+    val computedCategory: String
+        get() {
+            if (!category.isNullOrBlank()) return category.uppercase()
+            val text = "$name ${image ?: ""}".lowercase()
+            return when {
+                listOf("mysql", "mariadb", "postgres", "postgresql", "pgsql", "redis", "valkey", "mongo", "mongodb", "elasticsearch", "sqlite", "clickhouse", "cockroach", "cassandra", "meilisearch", "neo4j", "memcached", "supabase", "pocketbase", "-db", "_db", "db-", "db_").any { text.contains(it) } -> "DATABASE"
+                listOf("plex", "jellyfin", "emby", "radarr", "sonarr", "lidarr", "bazarr", "prowlarr", "tautulli", "overseerr", "jellyseerr", "transmission", "qbittorrent", "deluge", "sabnzbd", "rtorrent", "stremio", "navidrome", "airsonic", "movie").any { text.contains(it) } -> "MEDIA"
+                listOf("nextcloud", "owncloud", "seafile", "minio", "syncthing", "rclone", "duplicati", "s3", "filebrowser", "samba", "immich", "photoprism", "drive", "cloud").any { text.contains(it) } -> "CLOUD"
+                listOf("nginx", "apache", "caddy", "traefik", "cloudflare", "cloudflared", "npm", "nginx-proxy-manager", "haproxy", "envoy", "wordpress", "ghost", "drupal", "joomla", "hugo", "astro", "-web", "_web", "web-", "web_").any { text.contains(it) } -> "WEB"
+                listOf("portainer", "grafana", "prometheus", "uptime-kuma", "vaultwarden", "bitwarden", "home-assistant", "homeassistant", "pihole", "adguard", "n8n", "nocodb", "node-red", "metabase", "inframonitor", "jenkins", "gitlab", "gitea", "-app", "_app", "app-", "app_").any { text.contains(it) } -> "APP"
+                else -> "OTHER"
+            }
+        }
+
     val displayCategoryLabel: String
         get() {
             if (!category_label.isNullOrBlank()) return category_label
-            val cat = category?.uppercase() ?: ""
-            return when (cat) {
+            return when (computedCategory) {
                 "DATABASE" -> "Bases de Datos"
                 "MEDIA" -> "Películas y Media"
                 "CLOUD" -> "Nube y Archivos"
@@ -24,6 +37,7 @@ data class ContainerResponse(
                 else -> "Otros Servicios"
             }
         }
+
 
     val isPaused: Boolean
         get() {

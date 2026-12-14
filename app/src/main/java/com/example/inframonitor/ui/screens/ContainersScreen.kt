@@ -31,8 +31,12 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ContainersScreen(viewModel: ContainersViewModel = viewModel()) {
+fun ContainersScreen(
+    serverId: String? = null,
+    viewModel: ContainersViewModel = viewModel(key = serverId ?: "default")
+) {
     val uiState by viewModel.uiState.collectAsState()
+
     val lastModifiedId by viewModel.lastModifiedContainerId.collectAsState()
     val scrollTrigger by viewModel.scrollTrigger.collectAsState()
     val actionMessage by viewModel.actionMessage.collectAsState()
@@ -98,14 +102,15 @@ fun ContainersContent(
     )
 
     val filteredContainers = when (selectedFilter) {
-        "Bases de Datos" -> containers.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
-        "Películas y Media" -> containers.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
-        "Nube y Archivos" -> containers.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
-        "Servidores Web" -> containers.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
-        "Aplicaciones Web" -> containers.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
+        "Bases de Datos" -> containers.filter { it.computedCategory == "DATABASE" || it.displayCategoryLabel == "Bases de Datos" }
+        "Películas y Media" -> containers.filter { it.computedCategory == "MEDIA" || it.displayCategoryLabel == "Películas y Media" }
+        "Nube y Archivos" -> containers.filter { it.computedCategory == "CLOUD" || it.displayCategoryLabel == "Nube y Archivos" }
+        "Servidores Web" -> containers.filter { it.computedCategory == "WEB" || it.displayCategoryLabel == "Servidores Web" }
+        "Aplicaciones Web" -> containers.filter { it.computedCategory == "APP" || it.displayCategoryLabel == "Aplicaciones Web" }
         "Detenidos" -> containers.filter { !it.isRunning }
         else -> containers
     }
+
 
 
     val listState = rememberLazyListState()

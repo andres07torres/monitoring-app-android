@@ -29,8 +29,12 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.text.style.TextAlign
 
 @Composable
-fun DashboardScreen(viewModel: DashboardViewModel = viewModel()) {
+fun DashboardScreen(
+    serverId: String? = null,
+    viewModel: DashboardViewModel = viewModel(key = serverId ?: "default")
+) {
     val uiState by viewModel.uiState.collectAsState()
+
 
     Box(modifier = Modifier.fillMaxSize().background(Background)) {
         when (val state = uiState) {
@@ -68,15 +72,16 @@ fun DashboardContent(data: DashboardData, onRefresh: () -> Unit) {
     )
 
     val filteredActiveContainers = when (selectedDashboardFilter) {
-        "Bases de Datos" -> activeContainers.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
-        "Películas y Media" -> activeContainers.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
-        "Nube y Archivos" -> activeContainers.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
-        "Servidores Web" -> activeContainers.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
-        "Aplicaciones Web" -> activeContainers.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
+        "Bases de Datos" -> activeContainers.filter { it.computedCategory == "DATABASE" || it.displayCategoryLabel == "Bases de Datos" }
+        "Películas y Media" -> activeContainers.filter { it.computedCategory == "MEDIA" || it.displayCategoryLabel == "Películas y Media" }
+        "Nube y Archivos" -> activeContainers.filter { it.computedCategory == "CLOUD" || it.displayCategoryLabel == "Nube y Archivos" }
+        "Servidores Web" -> activeContainers.filter { it.computedCategory == "WEB" || it.displayCategoryLabel == "Servidores Web" }
+        "Aplicaciones Web" -> activeContainers.filter { it.computedCategory == "APP" || it.displayCategoryLabel == "Aplicaciones Web" }
         else -> activeContainers
     }
 
     LazyColumn(
+
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)

@@ -50,13 +50,14 @@ class ServerManager(private val context: Context) {
                 val metadataList: List<ServerConfigMetadata> = gson.fromJson(json, type) ?: emptyList()
                 metadataList.map { meta ->
                     val apiKey = encryptedKeyStorage.getApiKey(meta.id) ?: ""
+                    val active = if (!currentId.isNullOrBlank()) (meta.id == currentId) else meta.isCurrent
                     ServerConfig(
                         id = meta.id,
                         alias = meta.alias,
                         url = meta.url,
                         apiKey = apiKey,
                         lastSeen = meta.lastSeen,
-                        isCurrent = (meta.id == currentId) || meta.isCurrent
+                        isCurrent = active
                     )
                 }
             } catch (e: Exception) {
@@ -104,6 +105,12 @@ class ServerManager(private val context: Context) {
                 try { gson.fromJson(json, type) ?: mutableListOf() } catch (e: Exception) { mutableListOf() }
             } else mutableListOf()
 
+            if (finalServer.isCurrent) {
+                for (i in existing.indices) {
+                    existing[i] = existing[i].copy(isCurrent = false)
+                }
+            }
+
             val existingIndex = existing.indexOfFirst { it.id == finalServer.id }
             val meta = ServerConfigMetadata(
                 id = finalServer.id,
@@ -119,7 +126,6 @@ class ServerManager(private val context: Context) {
                 existing.add(meta)
             }
 
-            // Si es el primero o marcado como isCurrent, actualizar id activo
             if (finalServer.isCurrent || existing.size == 1) {
                 preferences[CURRENT_SERVER_ID_KEY] = finalServer.id
             }
@@ -132,8 +138,21 @@ class ServerManager(private val context: Context) {
     suspend fun selectServer(serverId: String) {
         context.serverDataStore.edit { preferences ->
             preferences[CURRENT_SERVER_ID_KEY] = serverId
+            val json = preferences[SERVERS_JSON_KEY]
+            if (!json.isNullOrBlank()) {
+                val type = object : TypeToken<List<ServerConfigMetadata>>() {}.type
+                val existing: MutableList<ServerConfigMetadata> = try {
+                    gson.fromJson(json, type) ?: mutableListOf()
+                } catch (e: Exception) { mutableListOf() }
+
+                for (i in existing.indices) {
+                    existing[i] = existing[i].copy(isCurrent = (existing[i].id == serverId))
+                }
+                preferences[SERVERS_JSON_KEY] = gson.toJson(existing)
+            }
         }
     }
+
 
     suspend fun deleteServer(serverId: String) {
         encryptedKeyStorage.removeApiKey(serverId)

@@ -22,8 +22,12 @@ import com.example.inframonitor.viewmodel.AlertsViewModel
 import com.example.inframonitor.ui.theme.*
 
 @Composable
-fun AlertsScreen(viewModel: AlertsViewModel = viewModel()) {
+fun AlertsScreen(
+    serverId: String? = null,
+    viewModel: AlertsViewModel = viewModel(key = serverId ?: "default")
+) {
     val uiState by viewModel.uiState.collectAsState()
+
 
     Box(modifier = Modifier.fillMaxSize().background(Background)) {
         when (val state = uiState) {

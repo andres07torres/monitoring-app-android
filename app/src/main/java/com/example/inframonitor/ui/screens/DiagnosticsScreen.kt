@@ -25,8 +25,12 @@ import com.example.inframonitor.ui.theme.*
 import com.example.inframonitor.viewmodel.DiagnosticsViewModel
 
 @Composable
-fun DiagnosticsScreen(viewModel: DiagnosticsViewModel = viewModel()) {
+fun DiagnosticsScreen(
+    serverId: String? = null,
+    viewModel: DiagnosticsViewModel = viewModel(key = serverId ?: "default")
+) {
     val isExecuting by viewModel.isExecuting.collectAsState()
+
     val healthStatus by viewModel.healthStatus.collectAsState()
     val containersState by viewModel.containersState.collectAsState()
     val systemDetails by viewModel.systemDetails.collectAsState()
@@ -196,13 +200,14 @@ fun HealthStatusList(
                 Text("No hay contenedores activos.", color = TextMuted, modifier = Modifier.padding(vertical = 16.dp))
             } else {
                 val filteredData = when (selectedHealthFilter) {
-                    "Bases de Datos" -> state.data.filter { it.displayCategoryLabel == "Bases de Datos" || it.category == "DATABASE" }
-                    "Películas y Media" -> state.data.filter { it.displayCategoryLabel == "Películas y Media" || it.category == "MEDIA" }
-                    "Nube y Archivos" -> state.data.filter { it.displayCategoryLabel == "Nube y Archivos" || it.category == "CLOUD" }
-                    "Servidores Web" -> state.data.filter { it.displayCategoryLabel == "Servidores Web" || it.category == "WEB" }
-                    "Aplicaciones Web" -> state.data.filter { it.displayCategoryLabel == "Aplicaciones Web" || it.category == "APP" }
+                    "Bases de Datos" -> state.data.filter { it.computedCategory == "DATABASE" || it.displayCategoryLabel == "Bases de Datos" }
+                    "Películas y Media" -> state.data.filter { it.computedCategory == "MEDIA" || it.displayCategoryLabel == "Películas y Media" }
+                    "Nube y Archivos" -> state.data.filter { it.computedCategory == "CLOUD" || it.displayCategoryLabel == "Nube y Archivos" }
+                    "Servidores Web" -> state.data.filter { it.computedCategory == "WEB" || it.displayCategoryLabel == "Servidores Web" }
+                    "Aplicaciones Web" -> state.data.filter { it.computedCategory == "APP" || it.displayCategoryLabel == "Aplicaciones Web" }
                     else -> state.data
                 }
+
 
                 Column {
                     androidx.compose.foundation.lazy.LazyRow(

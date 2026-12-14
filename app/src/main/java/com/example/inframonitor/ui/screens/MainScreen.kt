@@ -258,17 +258,21 @@ fun MainScreen(
                     .background(Background)
             ) {
                 HorizontalDivider(color = Outline.copy(alpha = 0.5f))
-                NavHost(
-                    navController = navController,
-                    startDestination = Screen.Dashboard.route,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    composable(Screen.Dashboard.route) { DashboardScreen() }
-                    composable(Screen.Containers.route) { ContainersScreen() }
-                    composable(Screen.Logs.route) { LogsScreen() }
-                    composable(Screen.Alerts.route) { AlertsScreen() }
-                    composable(Screen.Diagnostics.route) { DiagnosticsScreen() }
+                key(currentServer?.id) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Screen.Dashboard.route,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        composable(Screen.Dashboard.route) { DashboardScreen(serverId = currentServer?.id) }
+                        composable(Screen.Containers.route) { ContainersScreen(serverId = currentServer?.id) }
+                        composable(Screen.Logs.route) { LogsScreen(serverId = currentServer?.id) }
+                        composable(Screen.Alerts.route) { AlertsScreen(serverId = currentServer?.id) }
+                        composable(Screen.Diagnostics.route) { DiagnosticsScreen(serverId = currentServer?.id) }
+                    }
                 }
+
+
             }
         }
     }

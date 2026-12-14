@@ -167,10 +167,20 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
 
     fun selectServer(serverId: String) {
+        val target = _servers.value.find { it.id == serverId }
+        if (target != null) {
+            _currentServer.value = target.copy(isCurrent = true)
+            _servers.value = _servers.value.map { 
+                it.copy(isCurrent = (it.id == serverId)) 
+            }
+            RetrofitClient.updateBaseUrl(target.url)
+            RetrofitClient.updateApiKey(target.apiKey)
+        }
         viewModelScope.launch {
             serverManager.selectServer(serverId)
         }
     }
+
 
     fun deleteServer(serverId: String) {
         viewModelScope.launch {
