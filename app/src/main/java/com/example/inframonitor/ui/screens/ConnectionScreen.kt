@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -49,7 +50,8 @@ fun ConnectionScreen(
     initialUrl: String = "",
     initialApiKey: String = "",
     testState: ConnectionTestState = ConnectionTestState.Idle,
-    onSaveServer: (alias: String, url: String, apiKey: String) -> Unit = { _, _, _ -> }
+    onSaveServer: (alias: String, url: String, apiKey: String) -> Unit = { _, _, _ -> },
+    onBack: (() -> Unit)? = null
 ) {
     var aliasInput by remember { mutableStateOf(initialAlias) }
     var urlInput by remember { mutableStateOf(initialUrl) }
@@ -112,6 +114,20 @@ fun ConnectionScreen(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (onBack != null) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.align(Alignment.CenterStart)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Volver",
+                                tint = TextPrimary
+                            )
+                        }
+                    }
+                }
                 AppLogo(size = 64, iconSize = 32)
                 Spacer(modifier = Modifier.height(20.dp))
 

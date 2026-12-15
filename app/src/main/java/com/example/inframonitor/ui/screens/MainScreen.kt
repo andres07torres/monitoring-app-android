@@ -1,7 +1,6 @@
 package com.example.inframonitor.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +26,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.inframonitor.R
 import com.example.inframonitor.data.models.ServerConfig
-import com.example.inframonitor.ui.components.ServerManagementDialog
 import com.example.inframonitor.ui.theme.*
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
@@ -36,6 +34,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     data object Logs : Screen("logs", "Registros", Icons.Default.Description)
     data object Alerts : Screen("alerts", "Alertas", Icons.Default.Notifications)
     data object Diagnostics : Screen("diagnostics", "Salud", Icons.Default.Build)
+    data object Servers : Screen("servers", "Servidores", Icons.Default.Dns)
 }
 
 @Composable
@@ -62,34 +61,24 @@ fun MainScreen(
     onSelectServer: (String) -> Unit = {},
     onDeleteServer: (String) -> Unit = {},
     onAddServerClick: () -> Unit = {},
-    onLogout: () -> Unit = {}
+    onLogout: () -> Unit = {},
+    initialRoute: String = Screen.Dashboard.route
 ) {
     val navController = rememberNavController()
     val configuration = LocalConfiguration.current
     val isWideScreen = configuration.screenWidthDp > 600
-    var showServerDialog by remember { mutableStateOf(false) }
 
     val items = listOf(
         Screen.Dashboard,
         Screen.Containers,
         Screen.Logs,
         Screen.Alerts,
-        Screen.Diagnostics
+        Screen.Diagnostics,
+        Screen.Servers
     )
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-
-    if (showServerDialog) {
-        ServerManagementDialog(
-            servers = servers,
-            currentServer = currentServer,
-            onSelectServer = onSelectServer,
-            onDeleteServer = onDeleteServer,
-            onAddServerClick = onAddServerClick,
-            onDismiss = { showServerDialog = false }
-        )
-    }
 
     Row(modifier = Modifier.fillMaxSize()) {
         if (isWideScreen) {
@@ -152,37 +141,14 @@ fun MainScreen(
                         }
                     },
                     title = {
-                        Surface(
-                            onClick = { showServerDialog = true },
-                            shape = RoundedCornerShape(20.dp),
-                            color = Primary.copy(alpha = 0.12f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .background(Success, CircleShape)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = currentServer?.alias ?: "InfraMonitor",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
-                                    )
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.Default.ArrowDropDown,
-                                    contentDescription = "Cambiar Servidor",
-                                    tint = Primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                        Text(
+                            text = "InfraMonitor",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.5).sp,
+                                color = TextPrimary
+                            )
+                        )
                     },
                     actions = {
                         if (!isWideScreen) {
@@ -219,7 +185,7 @@ fun MainScreen(
                                         screen.title,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 10.sp
+                                            fontSize = 9.sp
                                         ),
                                         maxLines = 1,
                                         softWrap = false
@@ -258,10 +224,10 @@ fun MainScreen(
                     .background(Background)
             ) {
                 HorizontalDivider(color = Outline.copy(alpha = 0.5f))
-                key(currentServer?.id) {
+                key(currentServer?.id, initialRoute) {
                     NavHost(
                         navController = navController,
-                        startDestination = Screen.Dashboard.route,
+                        startDestination = initialRoute,
                         modifier = Modifier.fillMaxSize()
                     ) {
                         composable(Screen.Dashboard.route) { DashboardScreen(serverId = currentServer?.id) }
@@ -269,10 +235,17 @@ fun MainScreen(
                         composable(Screen.Logs.route) { LogsScreen(serverId = currentServer?.id) }
                         composable(Screen.Alerts.route) { AlertsScreen(serverId = currentServer?.id) }
                         composable(Screen.Diagnostics.route) { DiagnosticsScreen(serverId = currentServer?.id) }
+                        composable(Screen.Servers.route) {
+                            ServerManagementScreen(
+                                servers = servers,
+                                currentServer = currentServer,
+                                onSelectServer = onSelectServer,
+                                onDeleteServer = onDeleteServer,
+                                onAddServerClick = onAddServerClick
+                            )
+                        }
                     }
                 }
-
-
             }
         }
     }

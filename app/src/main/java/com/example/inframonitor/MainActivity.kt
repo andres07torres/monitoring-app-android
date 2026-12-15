@@ -25,6 +25,7 @@ import com.example.inframonitor.data.billing.EntitlementManager
 import com.example.inframonitor.ui.components.PaywallDialog
 import com.example.inframonitor.ui.screens.ConnectionScreen
 import com.example.inframonitor.ui.screens.MainScreen
+import com.example.inframonitor.ui.screens.Screen
 import com.example.inframonitor.ui.theme.InfraMonitorTheme
 import com.example.inframonitor.viewmodel.ConnectionViewModel
 import com.example.inframonitor.worker.AlertWorker
@@ -59,6 +60,7 @@ class MainActivity : FragmentActivity() {
                 val scope = rememberCoroutineScope()
 
                 var showAddServerScreen by remember { mutableStateOf(false) }
+                var returnToRoute by remember { mutableStateOf<String>(Screen.Dashboard.route) }
                 var showPaywallDialog by remember { mutableStateOf(false) }
                 var paywallTitle by remember { mutableStateOf("Servidores Ilimitados") }
 
@@ -96,13 +98,17 @@ class MainActivity : FragmentActivity() {
                                         showAddServerScreen = false
                                     }
                                 )
-                            }
+                            },
+                            onBack = if (isConfigured == true) {
+                                { showAddServerScreen = false }
+                            } else null
                         )
                     }
                     else -> {
                         MainScreen(
                             servers = servers,
                             currentServer = currentServer,
+                            initialRoute = returnToRoute,
                             onSelectServer = { serverId ->
                                 connectionViewModel.selectServer(serverId)
                             },
@@ -115,6 +121,7 @@ class MainActivity : FragmentActivity() {
                                     showPaywallDialog = true
                                 } else {
                                     connectionViewModel.resetTestState()
+                                    returnToRoute = Screen.Servers.route
                                     showAddServerScreen = true
                                 }
                             },
