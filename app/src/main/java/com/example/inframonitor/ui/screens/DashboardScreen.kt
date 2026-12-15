@@ -46,8 +46,9 @@ fun DashboardScreen(
     Box(modifier = Modifier.fillMaxSize().background(Background)) {
         when (val state = uiState) {
             is UiState.Loading -> {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Primary)
+                com.example.inframonitor.ui.components.DashboardSkeleton()
             }
+
             is UiState.Success -> {
                 DashboardContent(state.data, onRefresh = { viewModel.refresh() })
             }

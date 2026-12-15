@@ -68,12 +68,9 @@ fun ContainersScreen(
         ) {
             when (val state = uiState) {
                 is UiState.Loading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
-                        color = Primary,
-                        strokeWidth = 3.dp
-                    )
+                    com.example.inframonitor.ui.components.ContainersSkeleton()
                 }
+
                 is UiState.Success -> {
                     ContainersContent(state.data, viewModel, lastModifiedId, scrollTrigger)
                 }

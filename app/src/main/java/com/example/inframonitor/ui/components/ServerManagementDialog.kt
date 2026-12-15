@@ -106,10 +106,9 @@ fun ServerManagementDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Agregar Nuevo Servidor", fontWeight = FontWeight.Bold)
+                    Text("Añadir", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
+
             }
         }
     }

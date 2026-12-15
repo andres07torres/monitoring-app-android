@@ -74,37 +74,94 @@ fun LogsScreen(
         }
 
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+            var selectedLogsCategory by remember { mutableStateOf("Todos") }
+            val categories = listOf(
+                "Todos",
+                "Bases de Datos",
+                "Películas y Media",
+                "Nube y Archivos",
+                "Servidores Web",
+                "Aplicaciones Web"
+            )
+
             if (containersState is UiState.Loading) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = Primary)
-                }
+                com.example.inframonitor.ui.components.SkeletonCard(height = 44)
             } else if (containersState is UiState.Success) {
                 val containers = (containersState as UiState.Success).data
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(containers) { container ->
-                        FilterChip(
-                            selected = selectedContainerId == container.id,
-                            onClick = { 
-                                logsViewModel.selectContainer(container.id)
-                            },
-                            label = { Text(container.name) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Primary,
-                                selectedLabelColor = Surface,
-                                containerColor = Surface,
-                                labelColor = TextPrimary
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                selectedBorderColor = Primary,
-                                borderColor = Outline,
-                                borderWidth = 1.dp,
-                                enabled = true,
-                                selected = selectedContainerId == container.id
-                            )
-                        )
+                val filteredContainers = when (selectedLogsCategory) {
+                    "Bases de Datos" -> containers.filter { it.computedCategory == "DATABASE" || it.displayCategoryLabel == "Bases de Datos" }
+                    "Películas y Media" -> containers.filter { it.computedCategory == "MEDIA" || it.displayCategoryLabel == "Películas y Media" }
+                    "Nube y Archivos" -> containers.filter { it.computedCategory == "CLOUD" || it.displayCategoryLabel == "Nube y Archivos" }
+                    "Servidores Web" -> containers.filter { it.computedCategory == "WEB" || it.displayCategoryLabel == "Servidores Web" }
+                    "Aplicaciones Web" -> containers.filter { it.computedCategory == "APP" || it.displayCategoryLabel == "Aplicaciones Web" }
+                    else -> containers
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Fila 1: Filtro por Categorías
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(categories) { cat ->
+                            val isSelected = selectedLogsCategory == cat
+                            Surface(
+                                onClick = {
+                                    selectedLogsCategory = cat
+                                    val newFiltered = when (cat) {
+                                        "Bases de Datos" -> containers.filter { it.computedCategory == "DATABASE" || it.displayCategoryLabel == "Bases de Datos" }
+                                        "Películas y Media" -> containers.filter { it.computedCategory == "MEDIA" || it.displayCategoryLabel == "Películas y Media" }
+                                        "Nube y Archivos" -> containers.filter { it.computedCategory == "CLOUD" || it.displayCategoryLabel == "Nube y Archivos" }
+                                        "Servidores Web" -> containers.filter { it.computedCategory == "WEB" || it.displayCategoryLabel == "Servidores Web" }
+                                        "Aplicaciones Web" -> containers.filter { it.computedCategory == "APP" || it.displayCategoryLabel == "Aplicaciones Web" }
+                                        else -> containers
+                                    }
+                                    if (newFiltered.isNotEmpty() && newFiltered.none { it.id == selectedContainerId }) {
+                                        logsViewModel.selectContainer(newFiltered.first().id)
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) Primary else Surface,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Primary else Outline),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        cat,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isSelected) Surface else TextPrimary,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Fila 2: Chips de Contenedores de la categoría seleccionada
+                    if (filteredContainers.isEmpty()) {
+                        Text("No hay servicios en esta categoría.", color = TextMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
+                    } else {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(filteredContainers) { container ->
+                                FilterChip(
+                                    selected = selectedContainerId == container.id,
+                                    onClick = {
+                                        logsViewModel.selectContainer(container.id)
+                                    },
+                                    label = { Text(container.name) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = Primary,
+                                        selectedLabelColor = Surface,
+                                        containerColor = Surface,
+                                        labelColor = TextPrimary
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        selectedBorderColor = Primary,
+                                        borderColor = Outline,
+                                        borderWidth = 1.dp,
+                                        enabled = true,
+                                        selected = selectedContainerId == container.id
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
             } else if (containersState is UiState.Error) {
@@ -113,6 +170,7 @@ fun LogsScreen(
                     onRetry = { logsViewModel.fetchContainersAndSelectFirst() }
                 )
             }
+
             
             Spacer(modifier = Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,52 +1,161 @@
-# 📱 InfraMonitor - Aplicación Móvil Android
+<div align="center">
 
-![Estado](https://img.shields.io/badge/Estado-Completado-success?style=for-the-badge&logo=android)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.0+-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Compose](https://img.shields.io/badge/Jetpack-Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
-![Material3](https://img.shields.io/badge/Material-3-757575?style=for-the-badge&logo=materialdesign&logoColor=white)
+# 📱 InfraMonitor — Aplicación Móvil Android
 
-**InfraMonitor** es la interfaz móvil diseñada para interactuar con el [Agente Orquestador API](https://github.com/andres07torres/monitoring-agent-api). Permite a los administradores de sistemas monitorear servidores Ubuntu y gestionar contenedores Docker directamente desde su smartphone, de forma segura y eficiente.
+**Monitoreo de infraestructura, orquestación Docker, seguridad biométrica y alertas en tiempo real.**
 
-## 🚀 Características Principales
+[![Estado](https://img.shields.io/badge/Estado-Completado-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/andres07torres/monitoring-app-android)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2+-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Zero Trust](https://img.shields.io/badge/Zero_Trust-Cloudflare_/_Tailscale-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](#-conexión-segura-y-zero-trust)
+[![Freemium](https://img.shields.io/badge/Licencia-Open_Core_/_Freemium-6366F1?style=for-the-badge&logo=googleplay&logoColor=white)](#-modelo-freemium--pro)
 
-- **Dashboard en Tiempo Real**: Visualización intuitiva del uso de CPU (núcleos y frecuencia), RAM y almacenamiento del host remoto.
-- **Gestión de Contenedores**:
-  - Listado completo de contenedores (activos e inactivos).
-  - Acciones rápidas: Iniciar, detener, reiniciar y eliminar.
-  - Visualización de **Logs en vivo** para depuración rápida.
-- **Diagnóstico Remoto**: Terminal integrada para ejecutar comandos del sistema (ping, uptime, etc.) y recibir la salida en tiempo real.
-- **Alertas y Healthchecks**: Monitoreo en segundo plano de servicios críticos y URLs con notificaciones push ante caídas.
-- **Conexión Segura**: Autenticación mediante `X-API-Key` y configuración dinámica de la URL del servidor.
+*La interfaz móvil avanzada para conectarse con el [Agente Orquestador API](https://github.com/andres07torres/monitoring-agent-api), permitiendo a administradores de sistemas y DevOps controlar servidores Linux y contenedores Docker en tiempo real.*
 
-## 🛠️ Stack Tecnológico
+[Características](#-características-principales) •
+[Arquitectura](#-arquitectura-del-sistema) •
+[Módulos](#-módulos-del-sistema) •
+[Modelo Freemium](#-modelo-freemium--pro) •
+[Instalación](#-instalación-y-compilación)
 
-- **Lenguaje:** ![Kotlin](https://img.shields.io/badge/-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white) 1.9+
-- **UI Framework:** ![Compose](https://img.shields.io/badge/-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
-- **Arquitectura:** MVVM (Model-View-ViewModel) con StateFlow.
-- **Networking:** ![Retrofit](https://img.shields.io/badge/-Retrofit-black?style=flat-square) + OkHttp para comunicación REST.
-- **Tareas en Segundo Plano:** ![WorkManager](https://img.shields.io/badge/-WorkManager-4285F4?style=flat-square) para alertas persistentes.
-- **Inyección de Dependencias:** ViewModel y Factory patterns.
+</div>
 
-## 📂 Estructura del Proyecto
+---
+
+## ✨ Características Principales
+
+| Área | Capacidades |
+| :--- | :--- |
+| 📊 **Dashboard en Tiempo Real** | Lectura instantánea de CPU, memoria RAM y almacenamiento con barras de progreso estilizadas e integración WebSocket WSS. |
+| 🖥️ **Arquitectura Multi-Servidor** | Almacena y gestiona múltiples nodos (Producción, Staging, Homelab) con cambio dinámico en 0 ms desde el TopAppBar. |
+| 🔑 **Almacenamiento Cifrado** | Claves de API (`X-API-Key`) resguardadas mediante `EncryptedSharedPreferences` y Android Keystore (AES-256 GCM). |
+| 📱 **Onboarding con Código QR** | Escáner integrado (`CameraX` + `ML Kit`) para autocompletar la dirección del servidor y credenciales escaneando el QR de la terminal. |
+| 🗄️ **Categorización de Servicios** | Detección e inferencia automática de categorías (Bases de Datos, Películas/Media, Nube/Archivos, Servidores Web, Aplicaciones). |
+| 🔐 **Seguridad Biométrica** | Autenticación previa mediante `BiometricPrompt` (Huella o PIN del dispositivo) antes de ejecutar acciones destructivas (apagar, reiniciar, prune, eliminar contenedores). |
+| 🔔 **Notificaciones Push y Fallback** | Integración con `Firebase Cloud Messaging (FCM)` para alertas instantáneas y respaldo periódico con `WorkManager`. |
+| 💳 **Modelo Freemium / Pro** | Capa desacoplada `EntitlementManager` y `BillingRepository` lista para Google Play Billing con soporte de toggle Debug. |
+
+---
+
+## 🏗️ Arquitectura del Sistema
+
+```mermaid
+flowchart TD
+    subgraph App["📱 InfraMonitor Android (Material 3 + Jetpack Compose)"]
+        UI["UI Layer<br/>(Dashboard, Containers, Logs, Alerts, Diagnostics)"]
+        VM["ViewModel Layer<br/>(StateFlow & Coroutines)"]
+        MGR["ServerManager & EntitlementManager"]
+        SEC["EncryptedKeyStorage<br/>(Android Keystore AES-256)"]
+        NET["RetrofitClient & WebSocketManager<br/>(OkHttp WSS)"]
+        UI <--> VM
+        VM <--> MGR
+        MGR <--> SEC
+        VM <--> NET
+    end
+
+    subgraph Red["🛡️ Capa Zero Trust & Transporte"]
+        TUNNEL["HTTPS / WSS<br/>(Cloudflare Tunnel, Tailscale, LAN)"]
+    end
+
+    subgraph Backend["⚙️ InfraMonitor Agent API (FastAPI :8001)"]
+        AGENT["FastAPI Orchestrator<br/>(Docker SDK & System Telemetry)"]
+    end
+
+    NET <-->|REST & WSS| TUNNEL
+    TUNNEL <-->|Puerto 8001| AGENT
+```
+
+---
+
+## 🔄 Flujo de Vinculación con Código QR
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Administrador
+    participant Agent as Agent API (Servidor)
+    participant App as App Móvil (CameraX)
+    participant Keystore as Android Keystore
+
+    Admin->>Agent: Ejecuta agente (Docker / Bash)
+    Agent-->>Admin: Muestra Código QR ASCII en terminal
+    Admin->>App: Toca 'Escanear Código QR'
+    App->>App: Captura JSON {"id", "name", "url", "api_key"}
+    App->>Agent: GET /api/v1/auth/verify (Header: X-API-Key)
+    Agent-->>App: 200 OK { authenticated: true }
+    App->>Keystore: Guarda API Key cifrada (AES-256 GCM)
+    App->>Agent: WSS /ws/v1/system/stream
+    Agent-->>App: Transmisión de métricas en tiempo real
+```
+
+---
+
+## 📂 Módulos del Sistema
 
 ```text
 app/src/main/java/com/example/inframonitor/
-├── data/               # Modelos de datos y clientes de red (Retrofit)
-├── ui/                 # Componentes de UI
-│   ├── screens/        # Pantallas completas (Dashboard, Containers, etc.)
-│   ├── theme/          # Definición de colores, tipografía y formas (Material 3)
-│   └── components/     # Widgets reutilizables
-├── viewmodel/          # Lógica de estado de la UI
-└── worker/             # Tareas programadas con WorkManager
+├── data/
+│   ├── billing/        # EntitlementManager & BillingRepository (Free vs Pro)
+│   ├── models/         # DTOs (ServerConfig, ContainerResponse, SystemStats)
+│   ├── network/        # RetrofitClient, ServerApi, WebSocketManager
+│   ├── security/       # EncryptedKeyStorage (EncryptedSharedPreferences)
+│   └── ServerManager   # Persistencia multi-servidor y migración
+├── notifications/      # InfraFirebaseMessagingService (FCM Push Alerts)
+├── ui/
+│   ├── components/     # Componentes reusables (SkeletonLoaders, PaywallDialog, QRScanner)
+│   ├── screens/        # Dashboard, Containers, Logs, Alerts, Diagnostics, Connection
+│   └── theme/          # Sistema de diseño SaaS (Colores, Tipografía, M3)
+├── utils/              # BiometricAuthManager, NetworkErrorMapper, QRServerParser
+├── viewmodel/          # ViewModels por pantalla (Dashboard, Containers, Connection, etc.)
+└── worker/             # AlertWorker (WorkManager para respaldos en segundo plano)
 ```
 
-## ⚙️ Configuración Inicial
+---
 
-Para conectar la aplicación con tu servidor:
+## 💎 Modelo Freemium / Pro
 
-1. Instala el **Agente Orquestador API** en tu servidor Ubuntu.
-2. Al abrir la app por primera vez, ingresa la **URL del servidor** (ej: `http://tu-ip:8000`) y la **API Key** generada por el agente.
-3. Una vez validada, la configuración se guardará localmente para accesos futuros.
+InfraMonitor está diseñado bajo un modelo Open Core con separación clara de capacidades:
+
+| Función | Plan Free 🆓 | Plan Pro 💎 |
+| :--- | :---: | :---: |
+| **Servidores Guardados** | 1 Servidor | Ilimitados |
+| **Dashboard en Tiempo Real** | ✅ | ✅ |
+| **Gestión de Contenedores y Logs** | ✅ | ✅ |
+| **Terminal Remota Interactiva** | ❌ | ✅ |
+| **Bloqueo Biométrico en Acciones Críticas** | ❌ | ✅ |
+| **Limpieza Docker (Prune) & Eliminación** | ❌ | ✅ |
+| **Alertas Push Instantáneas (FCM)** | ❌ | ✅ |
 
 ---
+
+## 🛠️ Stack Tecnológico
+
+| Tecnología | Descripción |
+| :--- | :--- |
+| ![Kotlin](https://img.shields.io/badge/-Kotlin_2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white) | Lenguaje de desarrollo Android moderno |
+| ![Compose](https://img.shields.io/badge/-Jetpack_Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) | Declarative UI Toolkit |
+| ![Material3](https://img.shields.io/badge/-Material_3-757575?style=flat-square&logo=materialdesign&logoColor=white) | Sistema de diseño M3 |
+| ![Retrofit](https://img.shields.io/badge/-Retrofit_2.11-black?style=flat-square) | Cliente REST HTTP asíncrono |
+| ![CameraX](https://img.shields.io/badge/-CameraX_1.4-4285F4?style=flat-square) | Lector de cámara para QR |
+| ![MLKit](https://img.shields.io/badge/-ML_Kit_17.3-4285F4?style=flat-square) | Escáner de código de barras ML Kit |
+| ![Biometric](https://img.shields.io/badge/-Android_Biometric-10B981?style=flat-square) | Autenticación por Huella/PIN |
+
+---
+
+## ⚙️ Instalación y Compilación
+
+1. Clona el repositorio:
+   ```bash
+   git clone https://github.com/andres07torres/monitoring-app-android.git
+   ```
+2. Abre el proyecto en **Android Studio Ladybug (2024.2.1+)** o superior.
+3. Ejecuta la compilación con Gradle:
+   ```bash
+   ./gradlew assembleDebug
+   ```
+
+---
+
+<div align="center">
 Desarrollado con ❤️ para llevar el control de tu infraestructura en el bolsillo.
+</div>

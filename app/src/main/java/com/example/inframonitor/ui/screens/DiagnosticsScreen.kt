@@ -199,10 +199,9 @@ fun HealthStatusList(
 
     when (state) {
         is UiState.Loading -> {
-            Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
-            }
+            com.example.inframonitor.ui.components.HealthCheckSkeleton()
         }
+
         is UiState.Success -> {
             if (state.data.isEmpty()) {
                 Text("No hay contenedores activos.", color = TextMuted, modifier = Modifier.padding(vertical = 16.dp))
