@@ -46,7 +46,7 @@ class ContainersViewModel(application: Application) : AndroidViewModel(applicati
 
     fun fetchContainers(showLoading: Boolean = true) {
         viewModelScope.launch {
-            if (showLoading) {
+            if (showLoading && _uiState.value !is UiState.Success) {
                 _uiState.value = UiState.Loading
             }
             try {
@@ -66,14 +66,19 @@ class ContainersViewModel(application: Application) : AndroidViewModel(applicati
                     }
                     _uiState.value = UiState.Success(orderedList)
                 } else {
-                    val err = NetworkErrorMapper.parseResponseError(response)
-                    _uiState.value = UiState.Error(err)
+                    if (_uiState.value !is UiState.Success) {
+                        val err = NetworkErrorMapper.parseResponseError(response)
+                        _uiState.value = UiState.Error(err)
+                    }
                 }
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(NetworkErrorMapper.parseThrowable(e))
+                if (_uiState.value !is UiState.Success) {
+                    _uiState.value = UiState.Error(NetworkErrorMapper.parseThrowable(e))
+                }
             }
         }
     }
+
 
     fun toggleContainer(containerId: String, currentStatus: String) {
         viewModelScope.launch {

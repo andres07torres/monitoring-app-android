@@ -22,19 +22,23 @@ object RetrofitClient {
 
     fun updateBaseUrl(rawUrl: String) {
         val sanitized = sanitizeUrl(rawUrl)
-        if (currentBaseUrl != sanitized) {
-            currentBaseUrl = sanitized
-            _instance = null
-        }
+        currentBaseUrl = sanitized
+        _instance = null
+        try { client.connectionPool.evictAll() } catch (e: Exception) {}
     }
 
     fun updateApiKey(apiKey: String?) {
         val cleanKey = apiKey?.trim()
-        if (currentApiKey != cleanKey) {
-            currentApiKey = cleanKey
-            _instance = null
-        }
+        currentApiKey = cleanKey
+        _instance = null
+        try { client.connectionPool.evictAll() } catch (e: Exception) {}
     }
+
+
+    fun resetInstance() {
+        _instance = null
+    }
+
 
     fun getCurrentApiKey(): String? = currentApiKey
 
@@ -106,23 +110,24 @@ object RetrofitClient {
             OkHttpClient.Builder()
                 .sslSocketFactory(sslSocketFactory, trustAllCerts[0] as X509TrustManager)
                 .hostnameVerifier { _, _ -> true }
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
                 .pingInterval(25, TimeUnit.SECONDS)
                 .addInterceptor(logging)
                 .addInterceptor(authInterceptor)
                 .build()
         } catch (e: Exception) {
             OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
                 .pingInterval(25, TimeUnit.SECONDS)
                 .addInterceptor(logging)
                 .addInterceptor(authInterceptor)
                 .build()
         }
+
     }
 
     val instance: ServerApi

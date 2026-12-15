@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.inframonitor.data.network.WebSocketState
 import com.example.inframonitor.ui.UiState
-import com.example.inframonitor.viewmodel.ContainersViewModel
 import com.example.inframonitor.viewmodel.LogsViewModel
 import com.example.inframonitor.ui.theme.*
 
@@ -28,15 +27,18 @@ import com.example.inframonitor.ui.theme.*
 @Composable
 fun LogsScreen(
     serverId: String? = null,
-    logsViewModel: LogsViewModel = viewModel(key = serverId ?: "default"),
-    containersViewModel: ContainersViewModel = viewModel(key = serverId ?: "default")
+    logsViewModel: LogsViewModel = viewModel(key = serverId ?: "default")
 ) {
     val logsState by logsViewModel.uiState.collectAsState()
-
-    val containersState by containersViewModel.uiState.collectAsState()
+    val containersState by logsViewModel.containersState.collectAsState()
+    val selectedContainerId by logsViewModel.selectedContainerId.collectAsState()
     val wsState by logsViewModel.wsState.collectAsState()
-    
-    var selectedContainerId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(serverId) {
+        if (!serverId.isNullOrBlank()) {
+            logsViewModel.fetchContainersAndSelectFirst()
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -86,10 +88,7 @@ fun LogsScreen(
                         FilterChip(
                             selected = selectedContainerId == container.id,
                             onClick = { 
-                                if (selectedContainerId != container.id) {
-                                    selectedContainerId = container.id
-                                    logsViewModel.startLiveLogsWebSocket(container.id)
-                                }
+                                logsViewModel.selectContainer(container.id)
                             },
                             label = { Text(container.name) },
                             colors = FilterChipDefaults.filterChipColors(
@@ -111,7 +110,7 @@ fun LogsScreen(
             } else if (containersState is UiState.Error) {
                 com.example.inframonitor.ui.components.ErrorStateCard(
                     message = (containersState as UiState.Error).message,
-                    onRetry = { containersViewModel.fetchContainers() }
+                    onRetry = { logsViewModel.fetchContainersAndSelectFirst() }
                 )
             }
             

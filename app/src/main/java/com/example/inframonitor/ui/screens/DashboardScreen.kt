@@ -35,6 +35,13 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(serverId) {
+        if (!serverId.isNullOrBlank()) {
+            viewModel.refresh()
+        }
+    }
+
+
 
     Box(modifier = Modifier.fillMaxSize().background(Background)) {
         when (val state = uiState) {

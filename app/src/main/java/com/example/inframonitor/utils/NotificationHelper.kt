@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -48,8 +49,15 @@ class NotificationHelper(private val context: Context) {
             }
         }
 
+        val largeLogo = try {
+            BitmapFactory.decodeResource(context.resources, R.drawable.logo_orquestador)
+        } catch (e: Exception) {
+            null
+        }
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.logo_orquestador)
+            .setSmallIcon(R.mipmap.ic_launcher_round)
+            .setLargeIcon(largeLogo)
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))

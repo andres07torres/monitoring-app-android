@@ -38,6 +38,14 @@ fun DiagnosticsScreen(
 
     var showSystemDetails by remember { mutableStateOf(false) }
 
+    LaunchedEffect(serverId) {
+        if (!serverId.isNullOrBlank()) {
+            viewModel.fetchContainers()
+            viewModel.fetchSystemDetails()
+        }
+    }
+
+
     Column(
         modifier = Modifier
             .fillMaxSize()

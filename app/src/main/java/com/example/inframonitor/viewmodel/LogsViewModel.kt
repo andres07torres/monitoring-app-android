@@ -3,6 +3,7 @@ package com.example.inframonitor.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.inframonitor.data.models.ContainerLogsResponse
+import com.example.inframonitor.data.models.ContainerResponse
 import com.example.inframonitor.data.network.RetrofitClient
 import com.example.inframonitor.data.network.WebSocketManager
 import com.example.inframonitor.data.network.WebSocketState
@@ -17,8 +18,14 @@ import kotlinx.coroutines.launch
 
 class LogsViewModel : ViewModel() {
 
+    private val _containersState = MutableStateFlow<UiState<List<ContainerResponse>>>(UiState.Loading)
+    val containersState: StateFlow<UiState<List<ContainerResponse>>> = _containersState.asStateFlow()
+
     private val _uiState = MutableStateFlow<UiState<List<String>>>(UiState.Success(emptyList()))
     val uiState: StateFlow<UiState<List<String>>> = _uiState.asStateFlow()
+
+    private val _selectedContainerId = MutableStateFlow<String?>(null)
+    val selectedContainerId: StateFlow<String?> = _selectedContainerId.asStateFlow()
 
     private val wsManager = WebSocketManager(viewModelScope)
     val wsState: StateFlow<WebSocketState> = wsManager.connectionState
@@ -29,14 +36,62 @@ class LogsViewModel : ViewModel() {
 
     init {
         observeWebSocketMessages()
+        observeWebSocketState()
+        fetchContainersAndSelectFirst()
+    }
+
+    fun fetchContainersAndSelectFirst() {
+        viewModelScope.launch {
+            _containersState.value = UiState.Loading
+            try {
+                val response = RetrofitClient.instance.getContainers()
+                if (response.isSuccessful && response.body() != null) {
+                    val list = response.body()!!
+                    _containersState.value = UiState.Success(list)
+
+                    if (list.isNotEmpty()) {
+                        val currentId = _selectedContainerId.value
+                        val target = list.find { it.id == currentId } ?: list.first()
+                        selectContainer(target.id)
+                    } else {
+                        _selectedContainerId.value = null
+                        _uiState.value = UiState.Success(emptyList())
+                    }
+                } else {
+                    val err = NetworkErrorMapper.parseResponseError(response)
+                    _containersState.value = UiState.Error(err)
+                }
+            } catch (e: Exception) {
+                _containersState.value = UiState.Error(NetworkErrorMapper.parseThrowable(e))
+            }
+        }
+    }
+
+    fun selectContainer(containerId: String) {
+        if (_selectedContainerId.value == containerId && _uiState.value is UiState.Success && currentLogsList.isNotEmpty()) {
+            return
+        }
+        _selectedContainerId.value = containerId
+        startLiveLogsWebSocket(containerId)
+    }
+
+    private fun observeWebSocketState() {
+        viewModelScope.launch {
+            wsManager.connectionState.collect { state ->
+                if (state is WebSocketState.Connected) {
+                    if (_uiState.value is UiState.Loading) {
+                        _uiState.value = UiState.Success(currentLogsList.toList())
+                    }
+                }
+            }
+        }
     }
 
     private fun observeWebSocketMessages() {
         wsJob = viewModelScope.launch {
             wsManager.messages.collect { rawMessage ->
                 val trimmed = rawMessage.trim()
-                
-                // Soporte híbrido e inteligente: procesa tanto JSON {"logs": [...]} como Texto Plano (Raw String)
+
                 if (trimmed.startsWith("{")) {
                     try {
                         val parsed = gson.fromJson(trimmed, ContainerLogsResponse::class.java)
@@ -73,12 +128,8 @@ class LogsViewModel : ViewModel() {
         wsManager.disconnect()
         currentLogsList.clear()
         _uiState.value = UiState.Loading
-        
-        // Carga inicial de logs por REST
+
         fetchLogs(containerId)
-        
-        // Conexión WebSocket seguro de logs
-        // Ruta: wss://api-infra.andr3sdev7.com/ws/v1/containers/{container_id}/logs/stream
         wsManager.connect("ws/v1/containers/$containerId/logs/stream")
     }
 
@@ -88,9 +139,6 @@ class LogsViewModel : ViewModel() {
 
     fun fetchLogs(containerId: String) {
         viewModelScope.launch {
-            if (currentLogsList.isEmpty()) {
-                _uiState.value = UiState.Loading
-            }
             try {
                 val response = RetrofitClient.instance.getLogs(containerId)
                 if (response.isSuccessful && response.body() != null) {
@@ -100,12 +148,12 @@ class LogsViewModel : ViewModel() {
                     _uiState.value = UiState.Success(currentLogsList.toList())
                 } else {
                     if (currentLogsList.isEmpty()) {
-                        _uiState.value = UiState.Error(NetworkErrorMapper.parseResponseError(response))
+                        _uiState.value = UiState.Success(emptyList())
                     }
                 }
             } catch (e: Exception) {
                 if (currentLogsList.isEmpty()) {
-                    _uiState.value = UiState.Error(NetworkErrorMapper.parseThrowable(e))
+                    _uiState.value = UiState.Success(emptyList())
                 }
             }
         }

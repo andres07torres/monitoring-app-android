@@ -48,6 +48,13 @@ fun ContainersScreen(
         }
     }
 
+    LaunchedEffect(serverId) {
+        if (!serverId.isNullOrBlank()) {
+            viewModel.fetchContainers(showLoading = true)
+        }
+    }
+
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         containerColor = Background,
