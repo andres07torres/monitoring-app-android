@@ -1,6 +1,7 @@
 package com.example.inframonitor.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,10 +13,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.inframonitor.R
 import com.example.inframonitor.data.models.AlertResponse
 import com.example.inframonitor.ui.UiState
 import com.example.inframonitor.viewmodel.AlertsViewModel
@@ -76,8 +81,39 @@ fun AlertsContent(alerts: List<AlertResponse>, onRefresh: () -> Unit) {
         }
 
         if (alerts.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No hay alertas activas", color = TextMuted)
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(32.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_servidor),
+                        contentDescription = "Logo Servidor",
+                        modifier = Modifier
+                            .size(120.dp)
+                            .alpha(0.85f)
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Text(
+                        "No hay alertas activas",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        ),
+                        color = TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        "Todos los sistemas operan dentro de los parámetros normales.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         } else {
             LazyColumn(
