@@ -104,6 +104,7 @@ fun ConnectionScreen(
     ) {
         Card(
             modifier = Modifier
+                .widthIn(max = 480.dp)
                 .fillMaxWidth()
                 .padding(24.dp),
             colors = CardDefaults.cardColors(containerColor = Surface),

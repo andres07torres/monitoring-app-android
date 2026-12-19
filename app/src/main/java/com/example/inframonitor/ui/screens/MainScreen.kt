@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Devices
@@ -57,7 +56,7 @@ fun MainScreen(
     initialRoute: String = Screen.Dashboard.route
 ) {
     val navController = rememberNavController()
-    val isWideScreen = false // Forzar siempre el diseño móvil (smartphone) en cualquier dispositivo
+
 
     val items = listOf(
         Screen.Dashboard,
@@ -71,159 +70,119 @@ fun MainScreen(
     val currentRoute = navBackStackEntry?.destination?.route
     val isTopLevelRoute = items.any { it.route == currentRoute }
 
-    Row(modifier = Modifier.fillMaxSize()) {
-        if (isWideScreen) {
-            NavigationRail(
-                containerColor = Surface,
-                header = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        AppLogo(size = 36, iconSize = 22)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        IconButton(onClick = onLogout) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, "Cerrar Sesión", tint = TextSecondary)
-                        }
-                    }
-                },
-                modifier = Modifier.width(96.dp)
-            ) {
-                Spacer(modifier = Modifier.weight(1f))
-                items.forEach { screen ->
-                    val selected = currentRoute == screen.route
-                    NavigationRailItem(
-                        selected = selected,
-                        onClick = {
-                            if (currentRoute != screen.route) {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
+                .background(Background)
+        ) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        navigationIcon = {
+                            if (!isTopLevelRoute) {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Volver",
+                                        tint = TextPrimary
+                                    )
+                                }
+                            } else {
+                                Box(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
+                                    AppLogo()
                                 }
                             }
                         },
-                        icon = { Icon(if (selected) screen.selectedIcon else screen.unselectedIcon, contentDescription = screen.title) },
-                        label = {
+                        title = {
+                            val titleText = when (currentRoute) {
+                                Screen.Dashboard.route -> "InfraMonitor"
+                                Screen.Containers.route -> "Servicios"
+                                Screen.Alerts.route -> "Alertas"
+                                Screen.Servers.route -> "Servidores"
+                                Screen.More.route -> "Más"
+                                Screen.Logs.route -> "Registros"
+                                Screen.Diagnostics.route -> "Salud y Diagnóstico"
+                                else -> "InfraMonitor"
+                            }
                             Text(
-                                screen.title,
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                text = titleText,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = (-0.5).sp,
+                                    color = TextPrimary
+                                )
                             )
                         },
-                        colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = Primary,
-                            indicatorColor = PrimarySoft,
-                            unselectedIconColor = TextMuted
-                        )
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-            }
-        }
-
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    navigationIcon = {
-                        if (!isTopLevelRoute) {
-                            IconButton(onClick = { navController.popBackStack() }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Volver",
-                                    tint = TextPrimary
-                                )
-                            }
-                        } else if (!isWideScreen) {
-                            Box(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
-                                AppLogo()
-                            }
-                        }
-                    },
-                    title = {
-                        val titleText = when (currentRoute) {
-                            Screen.Dashboard.route -> "InfraMonitor"
-                            Screen.Containers.route -> "Servicios"
-                            Screen.Alerts.route -> "Alertas"
-                            Screen.Servers.route -> "Servidores"
-                            Screen.More.route -> "Más"
-                            Screen.Logs.route -> "Registros"
-                            Screen.Diagnostics.route -> "Salud y Diagnóstico"
-                            else -> "InfraMonitor"
-                        }
-                        Text(
-                            text = titleText,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.5).sp,
-                                color = TextPrimary
-                            )
-                        )
-                    },
-                    actions = {
-                        if (!isWideScreen) {
+                        actions = {
                             if (isTopLevelRoute && currentRoute != Screen.More.route) {
                                 IconButton(onClick = onLogout) {
                                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión", tint = TextSecondary)
                                 }
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Surface,
-                        titleContentColor = TextPrimary
-                    ),
-                    modifier = Modifier.statusBarsPadding()
-                )
-            },
-            bottomBar = {
-                if (!isWideScreen) {
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Surface,
+                            titleContentColor = TextPrimary
+                        ),
+                        modifier = Modifier.statusBarsPadding()
+                    )
+                },
+                bottomBar = {
                     AppBottomBar(
                         navController = navController,
                         currentRoute = currentRoute,
                         items = items
                     )
                 }
-            }
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-                    .background(Background)
-            ) {
-                HorizontalDivider(color = Outline.copy(alpha = 0.5f))
-                key(currentServer?.id, initialRoute) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = initialRoute,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        composable(Screen.Dashboard.route) { DashboardScreen(serverId = currentServer?.id) }
-                        composable(Screen.Containers.route) { ContainersScreen(serverId = currentServer?.id) }
-                        composable(Screen.Alerts.route) { AlertsScreen(serverId = currentServer?.id) }
-                        composable(Screen.Servers.route) {
-                            ServerManagementScreen(
-                                servers = servers,
-                                currentServer = currentServer,
-                                onSelectServer = onSelectServer,
-                                onDeleteServer = onDeleteServer,
-                                onAddServerClick = onAddServerClick
-                            )
+            ) { innerPadding ->
+                Column(
+                    modifier = Modifier
+                        .padding(innerPadding)
+                        .fillMaxSize()
+                        .background(Background)
+                ) {
+                    HorizontalDivider(color = Outline.copy(alpha = 0.5f))
+                    key(currentServer?.id, initialRoute) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = initialRoute,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            composable(Screen.Dashboard.route) { DashboardScreen(serverId = currentServer?.id) }
+                            composable(Screen.Containers.route) { ContainersScreen(serverId = currentServer?.id) }
+                            composable(Screen.Alerts.route) { AlertsScreen(serverId = currentServer?.id) }
+                            composable(Screen.Servers.route) {
+                                ServerManagementScreen(
+                                    servers = servers,
+                                    currentServer = currentServer,
+                                    onSelectServer = onSelectServer,
+                                    onDeleteServer = onDeleteServer,
+                                    onAddServerClick = onAddServerClick
+                                )
+                            }
+                            composable(Screen.More.route) {
+                                MoreScreen(
+                                    currentServer = currentServer,
+                                    onNavigateToLogs = {
+                                        navController.navigate(Screen.Logs.route)
+                                    },
+                                    onNavigateToDiagnostics = {
+                                        navController.navigate(Screen.Diagnostics.route)
+                                    },
+                                    onLogout = onLogout
+                                )
+                            }
+                            composable(Screen.Logs.route) { LogsScreen(serverId = currentServer?.id) }
+                            composable(Screen.Diagnostics.route) { DiagnosticsScreen(serverId = currentServer?.id) }
                         }
-                        composable(Screen.More.route) {
-                            MoreScreen(
-                                currentServer = currentServer,
-                                onNavigateToLogs = {
-                                    navController.navigate(Screen.Logs.route)
-                                },
-                                onNavigateToDiagnostics = {
-                                    navController.navigate(Screen.Diagnostics.route)
-                                },
-                                onLogout = onLogout
-                            )
-                        }
-                        composable(Screen.Logs.route) { LogsScreen(serverId = currentServer?.id) }
-                        composable(Screen.Diagnostics.route) { DiagnosticsScreen(serverId = currentServer?.id) }
                     }
                 }
             }
