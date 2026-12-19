@@ -2,8 +2,10 @@ package com.example.inframonitor.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
@@ -27,11 +29,15 @@ fun MoreScreen(
     onNavigateToDiagnostics: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Background)
-            .padding(24.dp),
+            .verticalScroll(scrollState)
+            .padding(24.dp)
+            .padding(bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // Header Section
@@ -136,8 +142,6 @@ fun MoreScreen(
             )
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
         // Section: Sesión
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -157,8 +161,6 @@ fun MoreScreen(
                 onClick = onLogout
             )
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -184,8 +186,7 @@ fun MoreOptionCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
+                modifier = Modifier.size(40.dp)
                     .clip(CircleShape)
                     .background(iconTint.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
