@@ -126,19 +126,17 @@ fun MainScreen(
             topBar = {
                 TopAppBar(
                     navigationIcon = {
-                        if (!isWideScreen) {
-                            if (isTopLevelRoute) {
-                                Box(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
-                                    AppLogo()
-                                }
-                            } else {
-                                IconButton(onClick = { navController.popBackStack() }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Volver",
-                                        tint = TextPrimary
-                                    )
-                                }
+                        if (!isTopLevelRoute) {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Volver",
+                                    tint = TextPrimary
+                                )
+                            }
+                        } else if (!isWideScreen) {
+                            Box(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
+                                AppLogo()
                             }
                         }
                     },
