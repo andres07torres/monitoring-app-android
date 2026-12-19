@@ -57,8 +57,7 @@ fun MainScreen(
     initialRoute: String = Screen.Dashboard.route
 ) {
     val navController = rememberNavController()
-    val configuration = LocalConfiguration.current
-    val isWideScreen = configuration.screenWidthDp > 600
+    val isWideScreen = false // Forzar siempre el diseño móvil (smartphone) en cualquier dispositivo
 
     val items = listOf(
         Screen.Dashboard,
