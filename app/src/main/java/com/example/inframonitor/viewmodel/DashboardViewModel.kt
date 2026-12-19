@@ -63,7 +63,7 @@ class DashboardViewModel : ViewModel() {
         viewModelScope.launch {
             while (true) {
                 fetchDashboardData()
-                delay(10000)
+                delay(15000) // Optimized interval for efficiency and lighter resource usage
             }
         }
     }

@@ -43,7 +43,7 @@ class MainViewModel : ViewModel() {
         
         viewModelScope.launch {
             while (true) {
-                delay(5000)
+                delay(12000) // Optimized interval for faster performance and battery saving
                 updateDynamicData()
             }
         }

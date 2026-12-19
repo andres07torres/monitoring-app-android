@@ -25,7 +25,7 @@ class AlertsViewModel : ViewModel() {
         viewModelScope.launch {
             while (true) {
                 fetchAlerts()
-                delay(10000)
+                delay(15000) // Optimized interval for efficiency and lighter resource usage
             }
         }
     }

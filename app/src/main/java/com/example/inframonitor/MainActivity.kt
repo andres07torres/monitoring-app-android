@@ -29,7 +29,9 @@ import com.example.inframonitor.ui.screens.Screen
 import com.example.inframonitor.ui.theme.InfraMonitorTheme
 import com.example.inframonitor.viewmodel.ConnectionViewModel
 import com.example.inframonitor.worker.AlertWorker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import java.util.concurrent.TimeUnit
 
 class MainActivity : FragmentActivity() {
@@ -45,7 +47,9 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         
         requestNotificationPermission()
-        scheduleAlertWorker()
+        lifecycleScope.launch(Dispatchers.IO) {
+            scheduleAlertWorker()
+        }
 
         setContent {
             InfraMonitorTheme {
